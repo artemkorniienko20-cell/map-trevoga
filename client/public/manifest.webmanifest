@@ -1,0 +1,22 @@
+{
+  "name": "Satana Map · Карта тривог і цілей",
+  "short_name": "Satana Map",
+  "description": "Інтерактивна карта повітряних тривог України та радар повітряних цілей у реальному часі.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0e11",
+  "theme_color": "#0d0e11",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
