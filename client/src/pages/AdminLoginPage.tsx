@@ -46,7 +46,7 @@ export const AdminLoginPage: React.FC<{ onSuccess: () => void }> = ({ onSuccess 
             <Shield size={20} />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: 18 }}>Адмін-панель</h1>
+            <h1 style={{ margin: 0, fontSize: 18 }}>Satana Map · Адмін</h1>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               Керування картою тривог та подіями
             </div>

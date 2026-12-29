@@ -234,7 +234,7 @@ export const PublicMapPage: React.FC<PublicMapPageProps> = ({
         <div className="nebo-header">
           <Link to="/" className="nebo-brand">
             <Radar size={18} color="#3b82f6" />
-            <span>Небосхил</span>
+            <span>Satana Map</span>
           </Link>
 
           <div className="nebo-live-pill">

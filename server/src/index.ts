@@ -23,7 +23,7 @@ const server = createTrevogaServer({
   enableBackgroundTimers: true,
 });
 
-server.httpServer.listen(PORT, () => {
-  console.log(`🚨 Trevoga server running at http://localhost:${PORT}`);
+server.httpServer.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚨 Satana Map server running at http://0.0.0.0:${PORT}`);
   console.log(`🔐 Admin login: ${ADMIN_USERNAME} (configured via .env)`);
 });

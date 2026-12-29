@@ -394,7 +394,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <div className="nebo-header">
           <div className="nebo-brand">
             <Shield size={18} color="#3b82f6" />
-            <span>Небосхил · Адмінка</span>
+            <span>Satana Map · Адмінка</span>
           </div>
           <div className="nebo-live-pill">
             <span className={`nebo-live-dot ${connected ? '' : 'offline'}`} />
