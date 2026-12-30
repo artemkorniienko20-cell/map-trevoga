@@ -37,7 +37,15 @@ import {
   formatTimeShort,
 } from '../utils/format';
 import { compassLabel, getLivePosition, haversineKm } from '../utils/geoMath';
-import { playAlertSiren, stopAllSounds, unlockAudio, type SoundMode } from '../utils/sound';
+import {
+  isVictoryAnthemPlaying,
+  playAlertSiren,
+  playVictoryAnthem,
+  stopAllSounds,
+  stopVictoryAnthem,
+  unlockAudio,
+  type SoundMode,
+} from '../utils/sound';
 import { getTargetSvgMarkup } from '../utils/targetIcons';
 
 interface PublicMapPageProps {
@@ -112,7 +120,15 @@ export const PublicMapPage: React.FC<PublicMapPageProps> = ({
     autoZoomTarget: true,
   });
 
-  const { alerts, events, onlineCount, connected, now } = useLiveState(soundMode);
+  const { alerts, events, specialEvent, onlineCount, connected, now } = useLiveState(soundMode);
+  const [anthemPlaying, setAnthemPlaying] = useState(false);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setAnthemPlaying(isVictoryAnthemPlaying());
+    }, 500);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (tab !== 'feed') return;
@@ -129,6 +145,9 @@ export const PublicMapPage: React.FC<PublicMapPageProps> = ({
     localStorage.setItem('trevoga_sound_mode', soundDraft);
     sessionStorage.setItem('trevoga_sound_prompted', '1');
     setSoundModalOpen(false);
+    if (specialEvent?.type === 'victory' && soundDraft !== 'off') {
+      playVictoryAnthem().catch(() => {});
+    }
   };
 
   const handleOpenAdmin = () => {
@@ -228,6 +247,38 @@ export const PublicMapPage: React.FC<PublicMapPageProps> = ({
           }
         }}
       />
+
+      {/* Global Special Event Banner (Victory / New War) */}
+      {specialEvent && specialEvent.type !== 'none' && (
+        <div className={`special-event-banner ${specialEvent.type}`}>
+          <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em' }}>
+            {specialEvent.title}
+          </div>
+          {specialEvent.description && (
+            <div style={{ fontSize: 13, opacity: 0.92 }}>{specialEvent.description}</div>
+          )}
+          {specialEvent.type === 'victory' && (
+            <div style={{ marginTop: 4, display: 'flex', justifyContent: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="nebo-pill-btn"
+                style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', borderColor: 'rgba(255,255,255,0.35)' }}
+                onClick={() => {
+                  if (anthemPlaying) {
+                    stopVictoryAnthem();
+                    setAnthemPlaying(false);
+                  } else {
+                    playVictoryAnthem().then((ok) => setAnthemPlaying(ok));
+                  }
+                }}
+              >
+                {anthemPlaying ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                <span>{anthemPlaying ? 'Зупинити Гімн' : 'Увімкнути Гімн України'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Left Floating Glassmorphism Sidebar */}
       <aside className="nebo-sidebar">

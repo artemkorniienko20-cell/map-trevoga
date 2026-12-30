@@ -2,6 +2,7 @@ export type SoundMode = 'classic' | 'soft' | 'off';
 
 let audioCtx: AudioContext | null = null;
 let activeNodes: Array<{ stop?: () => void; disconnect: () => void }> = [];
+let victoryAudio: HTMLAudioElement | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -21,7 +22,38 @@ export function unlockAudio(): void {
   getCtx();
 }
 
+export function stopVictoryAnthem(): void {
+  if (victoryAudio) {
+    try {
+      victoryAudio.pause();
+      victoryAudio.currentTime = 0;
+    } catch {}
+  }
+}
+
+export function isVictoryAnthemPlaying(): boolean {
+  return Boolean(victoryAudio && !victoryAudio.paused && !victoryAudio.ended);
+}
+
+export async function playVictoryAnthem(): Promise<boolean> {
+  stopAllSounds();
+  if (typeof window === 'undefined') return false;
+  if (!victoryAudio) {
+    victoryAudio = new Audio('/audio/victory-anthem.mp4');
+    victoryAudio.preload = 'auto';
+  }
+  victoryAudio.currentTime = 0;
+  victoryAudio.volume = 0.85;
+  try {
+    await victoryAudio.play();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function stopAllSounds(): void {
+  stopVictoryAnthem();
   for (const node of activeNodes) {
     try {
       node.stop?.();

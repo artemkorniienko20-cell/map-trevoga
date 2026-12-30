@@ -23,6 +23,15 @@ export type EventType =
 
 export type DataSourceMode = 'manual' | 'api' | 'hybrid';
 
+export type SpecialEventType = 'none' | 'victory' | 'new_war';
+
+export interface GlobalSpecialEvent {
+  type: SpecialEventType;
+  title: string;
+  description: string;
+  triggeredAt: number;
+}
+
 export interface RegionMeta {
   id: string;
   name: string;
@@ -102,6 +111,7 @@ export interface AppStateSnapshot {
   alerts: ActiveAlert[];
   events: MapEvent[];
   settings: AppSettings;
+  specialEvent: GlobalSpecialEvent | null;
   onlineCount: number;
   serverTime: number;
 }

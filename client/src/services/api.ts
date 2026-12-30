@@ -6,9 +6,11 @@ import type {
   AppStateSnapshot,
   DataSourceMode,
   EventType,
+  GlobalSpecialEvent,
   HistoryEntry,
   MapEvent,
   RegionMeta,
+  SpecialEventType,
 } from '../../../shared/types';
 
 const TOKEN_KEY = 'trevoga_admin_token';
@@ -159,4 +161,14 @@ export const api = {
       '/api/settings/sync-now',
       { method: 'POST' }
     ),
+
+  triggerSpecialEvent: (payload: {
+    type: SpecialEventType;
+    title?: string;
+    description?: string;
+  }) =>
+    request<{ specialEvent: GlobalSpecialEvent | null }>('/api/special-event', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

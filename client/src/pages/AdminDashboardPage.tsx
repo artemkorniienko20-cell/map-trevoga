@@ -5,6 +5,7 @@ import {
   Bookmark,
   CheckCircle2,
   Eye,
+  Flame,
   LogOut,
   Moon,
   Plus,
@@ -14,7 +15,9 @@ import {
   Shield,
   Sun,
   Trash2,
+  Trophy,
   Users,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import {
@@ -33,6 +36,7 @@ import { useLiveState } from '../hooks/useLiveState';
 import { api, setAdminToken } from '../services/api';
 import { formatDuration, formatRemainingTtl, formatTimeShort } from '../utils/format';
 import { bearingDeg, compassLabel } from '../utils/geoMath';
+import { playVictoryAnthem, stopAllSounds } from '../utils/sound';
 import { getTargetSvgMarkup } from '../utils/targetIcons';
 
 interface AdminDashboardPageProps {
@@ -55,7 +59,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onLogout,
 }) => {
   const [level, setLevel] = useState<AdminLevel>('raion');
-  const [tab, setTab] = useState<'targets' | 'alerts' | 'presets' | 'settings'>('targets');
+  const [tab, setTab] = useState<'targets' | 'alerts' | 'special' | 'presets' | 'settings'>('targets');
+  const [specialDesc, setSpecialDesc] = useState('');
   const [selectedAlertType, setSelectedAlertType] = useState<AlertType>('air_raid');
   const [cascadeOblast, setCascadeOblast] = useState<boolean>(false);
   const [regionSearch, setRegionSearch] = useState('');
@@ -92,7 +97,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [intervalDraft, setIntervalDraft] = useState('20');
   const [syncing, setSyncing] = useState(false);
 
-  const { alerts, events, settings, onlineCount, connected, now } = useLiveState(false);
+  const { alerts, events, specialEvent, settings, onlineCount, connected, now } = useLiveState(false);
 
   const showToast = (text: string, kind: 'ok' | 'err' = 'ok') => {
     setToast({ text, kind });
@@ -435,6 +440,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <span className={`nebo-tab-count ${alerts.length > 0 ? 'danger' : ''}`}>
               {alerts.length}
             </span>
+          </button>
+          <button
+            className={`nebo-tab ${tab === 'special' ? 'active' : ''}`}
+            onClick={() => setTab('special')}
+          >
+            <Trophy size={13} />
+            <span>Події</span>
           </button>
           <button
             className={`nebo-tab ${tab === 'presets' ? 'active' : ''}`}
@@ -780,6 +792,129 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* TAB 2.5: SPECIAL GLOBAL EVENTS (VICTORY / NEW WAR) */}
+          {tab === 'special' && (
+            <>
+              <div className="card">
+                <div className="card-title">Поточна глобальна подія</div>
+                {specialEvent && specialEvent.type !== 'none' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        fontSize: 14,
+                        color: specialEvent.type === 'victory' ? '#facc15' : '#f87171',
+                      }}
+                    >
+                      {specialEvent.title}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      {specialEvent.description}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={async () => {
+                        try {
+                          await api.triggerSpecialEvent({ type: 'none' });
+                          stopAllSounds();
+                          showToast('Подію скинуто — звичайний режим');
+                        } catch (err) {
+                          showToast(err instanceof Error ? err.message : 'Помилка', 'err');
+                        }
+                      }}
+                    >
+                      <XCircle size={14} />
+                      <span>Скинути подію (звичайний режим)</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                    Зараз активних глобальних подій немає.
+                  </div>
+                )}
+              </div>
+
+              <div className="card">
+                <div className="card-title">Запустити глобальну подію</div>
+                <div className="form-group">
+                  <label className="form-label">Додатковий текст оголошення (необов'язково)</label>
+                  <textarea
+                    className="textarea"
+                    rows={2}
+                    placeholder="Наприклад: Офіційне оголошення..."
+                    value={specialDesc}
+                    onChange={(e) => setSpecialDesc(e.target.value)}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{
+                      width: '100%',
+                      padding: '13px 14px',
+                      background:
+                        'linear-gradient(135deg, rgba(0,87,183,0.9) 0%, rgba(255,215,0,0.85) 100%)',
+                      borderColor: 'rgba(255,215,0,0.7)',
+                      color: '#ffffff',
+                      fontWeight: 700,
+                      textShadow: '0 1px 3px rgba(0,0,0,0.65)',
+                    }}
+                    onClick={async () => {
+                      if (!window.confirm('Запустити подію «Перемога над росією» (увімкнеться Гімн України та знімуться тривоги)?')) {
+                        return;
+                      }
+                      try {
+                        await api.triggerSpecialEvent({
+                          type: 'victory',
+                          description: specialDesc.trim() || undefined,
+                        });
+                        playVictoryAnthem().catch(() => {});
+                        setSpecialDesc('');
+                        showToast('🇺🇦 Перемога України! Гімн увімкнено!');
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Помилка', 'err');
+                      }
+                    }}
+                  >
+                    <Trophy size={16} />
+                    <span>🇺🇦 Перемога від росії (Гімн України)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    style={{
+                      width: '100%',
+                      padding: '13px 14px',
+                      fontWeight: 700,
+                    }}
+                    onClick={async () => {
+                      if (!window.confirm('Оголосити глобальну подію «Нова війна» на всій карті?')) {
+                        return;
+                      }
+                      try {
+                        await api.triggerSpecialEvent({
+                          type: 'new_war',
+                          description: specialDesc.trim() || undefined,
+                        });
+                        setSpecialDesc('');
+                        showToast('⚔️ Оголошено: Нова війна!');
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Помилка', 'err');
+                      }
+                    }}
+                  >
+                    <Flame size={16} />
+                    <span>⚔️ Нова війна</span>
+                  </button>
                 </div>
               </div>
             </>

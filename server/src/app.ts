@@ -17,7 +17,9 @@ import {
   type AppStateSnapshot,
   type DataSourceMode,
   type EventType,
+  type GlobalSpecialEvent,
   type MapEvent,
+  type SpecialEventType,
 } from '../../shared/types.js';
 import { createAuthHelpers, type AuthConfig } from './auth.js';
 import { createDatabase, type TrevogaDb } from './db.js';
@@ -82,17 +84,32 @@ export function createTrevogaServer(options: CreateAppOptions): TrevogaServerIns
     cors: { origin: '*' },
   });
 
+  function getSpecialEvent(): GlobalSpecialEvent | null {
+    const raw = db.getSetting('specialEvent');
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as GlobalSpecialEvent;
+      if (!parsed || parsed.type === 'none') return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
   function getSnapshot(): AppStateSnapshot {
     return {
       alerts: db.getActiveAlerts(),
       events: db.getActiveEvents(),
       settings: db.getAppSettings(options.envAlertsApiToken),
+      specialEvent: getSpecialEvent(),
       onlineCount: io.engine.clientsCount,
       serverTime: Date.now(),
     };
   }
 
-  function broadcastState(soundHint?: 'alert_on' | 'alert_off' | 'event_new' | null) {
+  function broadcastState(
+    soundHint?: 'alert_on' | 'alert_off' | 'event_new' | 'victory' | 'new_war' | 'stop_special' | null
+  ) {
     io.emit('state:sync', {
       ...getSnapshot(),
       soundHint: soundHint ?? null,
@@ -539,6 +556,76 @@ export function createTrevogaServer(options: CreateAppOptions): TrevogaServerIns
       return;
     }
     res.json({ deleted: true });
+  });
+
+  // --- Admin Special Global Events (Victory / New War) ---
+  app.post('/api/special-event', auth.requireAdmin, (req, res) => {
+    const { type = 'none', title, description = '' } = req.body || {};
+    if (!['none', 'victory', 'new_war'].includes(type)) {
+      res.status(400).json({ error: 'Невідома глобальна подія' });
+      return;
+    }
+
+    const now = Date.now();
+    const specialType = type as SpecialEventType;
+
+    if (specialType === 'none') {
+      db.setSetting('specialEvent', '');
+      db.addHistory({
+        kind: 'system',
+        action: 'ended',
+        title: 'Глобальну подію завершено (звичайний режим)',
+        createdAt: now,
+      });
+      broadcastState('stop_special');
+      res.json({ specialEvent: null });
+      return;
+    }
+
+    if (specialType === 'victory') {
+      // Clear all alerts and targets for peaceful sky on victory
+      db.clearAllAlerts();
+      db.clearAllEvents();
+      const ev: GlobalSpecialEvent = {
+        type: 'victory',
+        title: (typeof title === 'string' && title.trim()) || '🇺🇦 ПЕРЕМОГА УКРАЇНИ НАД РОСІЄЮ!',
+        description:
+          String(description || '').trim() ||
+          'Усі тривоги скасовано. Мирне небо над усією Україною! Слава Україні!',
+        triggeredAt: now,
+      };
+      db.setSetting('specialEvent', JSON.stringify(ev));
+      db.addHistory({
+        kind: 'system',
+        action: 'started',
+        title: ev.title,
+        details: ev.description,
+        createdAt: now,
+      });
+      broadcastState('victory');
+      res.json({ specialEvent: ev });
+      return;
+    }
+
+    // new_war
+    const ev: GlobalSpecialEvent = {
+      type: 'new_war',
+      title: (typeof title === 'string' && title.trim()) || '⚔️ УВАГА: НОВА ВІЙНА!',
+      description:
+        String(description || '').trim() ||
+        'Оголошено стан підвищеної небезпеки. Слідкуйте за сигналами тривоги та перейдіть в укриття!',
+      triggeredAt: now,
+    };
+    db.setSetting('specialEvent', JSON.stringify(ev));
+    db.addHistory({
+      kind: 'system',
+      action: 'started',
+      title: ev.title,
+      details: ev.description,
+      createdAt: now,
+    });
+    broadcastState('new_war');
+    res.json({ specialEvent: ev });
   });
 
   // --- Admin Settings & API Sync ---

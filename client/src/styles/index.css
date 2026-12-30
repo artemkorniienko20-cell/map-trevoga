@@ -935,6 +935,50 @@ body,
   background: var(--accent-soft);
 }
 
+/* Global Special Event Banner (Victory / New War) */
+.special-event-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  max-width: min(560px, calc(100vw - 440px));
+  padding: 14px 18px;
+  border-radius: 16px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.special-event-banner.victory {
+  background: linear-gradient(135deg, rgba(0, 87, 183, 0.92) 0%, rgba(18, 25, 42, 0.92) 52%, rgba(255, 215, 0, 0.88) 100%);
+  border: 1.5px solid rgba(255, 215, 0, 0.75);
+  color: #ffffff;
+}
+
+.special-event-banner.new_war {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.95) 0%, rgba(30, 10, 14, 0.95) 100%);
+  border: 1.5px solid rgba(239, 68, 68, 0.85);
+  color: #ffffff;
+  animation: war-banner-pulse 2s ease-in-out infinite;
+}
+
+@keyframes war-banner-pulse {
+  0%, 100% { box-shadow: 0 0 24px rgba(239, 68, 68, 0.45); }
+  50% { box-shadow: 0 0 42px rgba(239, 68, 68, 0.85); }
+}
+
+@media (max-width: 960px) {
+  .special-event-banner {
+    max-width: calc(100vw - 24px);
+    top: 64px;
+  }
+}
+
 @media (max-width: 780px) {
   .nebo-sidebar,
   .nebo-sidebar-admin {

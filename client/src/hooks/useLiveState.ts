@@ -1,20 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { ActiveAlert, AppSettings, AppStateSnapshot, MapEvent } from '../../../shared/types';
+import type {
+  ActiveAlert,
+  AppSettings,
+  AppStateSnapshot,
+  GlobalSpecialEvent,
+  MapEvent,
+} from '../../../shared/types';
 import {
   playAlertSiren,
   playAllClearSound,
   playEventPing,
+  playVictoryAnthem,
+  stopAllSounds,
   type SoundMode,
 } from '../utils/sound';
 
 interface SyncPayload extends AppStateSnapshot {
-  soundHint?: 'alert_on' | 'alert_off' | 'event_new' | null;
+  soundHint?:
+    | 'alert_on'
+    | 'alert_off'
+    | 'event_new'
+    | 'victory'
+    | 'new_war'
+    | 'stop_special'
+    | null;
 }
 
 export function useLiveState(soundMode: SoundMode | boolean) {
   const [alerts, setAlerts] = useState<ActiveAlert[]>([]);
   const [events, setEvents] = useState<MapEvent[]>([]);
+  const [specialEvent, setSpecialEvent] = useState<GlobalSpecialEvent | null>(null);
   const [settings, setSettings] = useState<AppSettings>({
     mode: 'manual',
     apiTokenConfigured: false,
@@ -47,14 +63,32 @@ export function useLiveState(soundMode: SoundMode | boolean) {
     socket.on('state:sync', (payload: SyncPayload) => {
       setAlerts(payload.alerts || []);
       setEvents(payload.events || []);
+      setSpecialEvent(payload.specialEvent ?? null);
       if (payload.settings) setSettings(payload.settings);
       if (typeof payload.onlineCount === 'number') setOnlineCount(payload.onlineCount);
 
+      if (payload.soundHint === 'stop_special') {
+        stopAllSounds();
+        return;
+      }
+
       const mode = soundRef.current;
+      if (payload.soundHint === 'victory') {
+        // Play Ukrainian Anthem on victory!
+        if (mode !== 'off') {
+          playVictoryAnthem().catch(() => {});
+        }
+        return;
+      }
+
       if (mode !== 'off' && payload.soundHint) {
-        if (payload.soundHint === 'alert_on') playAlertSiren(mode);
-        else if (payload.soundHint === 'alert_off') playAllClearSound(mode);
-        else if (payload.soundHint === 'event_new') playEventPing(mode);
+        if (payload.soundHint === 'alert_on' || payload.soundHint === 'new_war') {
+          playAlertSiren(mode);
+        } else if (payload.soundHint === 'alert_off') {
+          playAllClearSound(mode);
+        } else if (payload.soundHint === 'event_new') {
+          playEventPing(mode);
+        }
       }
     });
 
@@ -67,5 +101,5 @@ export function useLiveState(soundMode: SoundMode | boolean) {
     };
   }, []);
 
-  return { alerts, events, settings, onlineCount, connected, now };
+  return { alerts, events, specialEvent, settings, onlineCount, connected, now };
 }
